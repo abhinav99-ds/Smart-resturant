@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} | Natab Restaurant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/items.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+{% set role = current_user.role.name %}
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__brand">
+      Smart Restaurant
+      <small>by Natab restaurant</small>
+    </div>
+    <nav class="sidebar__nav">
+      {% if role == 'admin' %}
+        <a class="nav-link {% if active_page == 'dashboard' %}is-active{% endif %}" href="{{ url_for('admin.home') }}">Dashboard</a>
+      {% endif %}
+      {% if role in ('admin', 'cashier') %}
+        <a class="nav-link {% if active_page == 'counter' %}is-active{% endif %}" href="{{ url_for('counter.home') }}">Counter</a>
+      {% endif %}
+      <a class="nav-link {% if active_page == 'kitchen' %}is-active{% endif %}" href="{{ url_for('counter.kitchen') }}">Kitchen Board</a>
+      <a class="nav-link {% if active_page == 'stock' %}is-active{% endif %}" href="{{ url_for('stock.index') }}">Stock</a>
+      {% if role == 'cashier' %}
+        <a class="nav-link" href="#">Tables</a>
+      {% endif %}
+            {% if role in ('admin', 'cashier') %}
+        <a class="nav-link {% if active_page == 'history' %}is-active{% endif %}" href="{{ url_for('history.orders') }}">History</a>
+        <a class="nav-link {% if active_page == 'reports' %}is-active{% endif %}" href="{{ url_for('reports.index') }}">Reports</a>
+      {% endif %}
+      {% if role == 'admin' %}
+        <a class="nav-link {% if active_page == 'categories' %}is-active{% endif %}" href="{{ url_for('admin.categories') }}">Categories</a>
+        <a class="nav-link {% if active_page == 'items' %}is-active{% endif %}" href="{{ url_for('items.index') }}">Menu items</a>
+        <a class="nav-link {% if active_page == 'tables' %}is-active{% endif %}" href="{{ url_for('tables.index') }}">Tables and QR</a>
+        
+                <a class="nav-link {% if active_page == 'staff' %}is-active{% endif %}" href="{{ url_for('staff.index') }}">Staff</a>
+        <a class="nav-link {% if active_page == 'profile' %}is-active{% endif %}" href="{{ url_for('profile.edit') }}">Restaurant profile</a>
+        <a class="nav-link {% if active_page == 'settings' %}is-active{% endif %}" href="{{ url_for('settings.location') }}">Location and ordering</a>
+      {% endif %}
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button class="btn btn--secondary btn--sm menu-toggle" id="menuToggle" type="button"
+                aria-label="Open menu">Menu</button>
+        <span class="topbar__title">{% block page_title %}Dashboard{% endblock %}</span>
+      </div>
+      <div class="topbar__user">
+        <span class="badge badge--success">{{ current_user.restaurant.name }}</span>
+        <span>{{ current_user.full_name }} <span class="badge badge--neutral">{{ role|capitalize }}</span></span>
+        <a class="btn btn--secondary btn--sm" href="{{ url_for('account.password') }}">Password</a>
+        <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--secondary btn--sm" type="submit">Sign out</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="page">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert--{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+</div>
+
+<script>
+  // Phone/tablet: open and close the sidebar.
+  const toggle = document.getElementById("menuToggle");
+  const sidebar = document.getElementById("sidebar");
+  toggle.addEventListener("click", () => sidebar.classList.toggle("is-open"));
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

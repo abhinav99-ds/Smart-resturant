@@ -1,0 +1,65 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ title }}</h1>
+  <p>Customers see the name, photo, description and price on the digital menu.</p>
+</div>
+
+<div class="card" style="max-width: 640px;">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="form-field">
+      {{ form.name.label }}
+      {{ form.name(maxlength=120, autocomplete="off", autofocus=true, placeholder="e.g. Buff Momo") }}
+      {% for error in form.name.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        {{ form.category_id.label }}
+        {{ form.category_id() }}
+        {% for error in form.category_id.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="form-field">
+        {{ form.price.label }}
+        {{ form.price(inputmode="decimal", autocomplete="off", placeholder="e.g. 250 or 250.50") }}
+        {% for error in form.price.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-field">
+      {{ form.description.label }}
+      {{ form.description(rows=3, maxlength=500, placeholder="Short description shown to customers") }}
+      {% for error in form.description.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+
+    <div class="form-field">
+      {{ form.image.label }}
+      {% if item and item.image_path %}
+        <img class="preview-img" src="{{ url_for('static', filename='uploads/' ~ item.image_path) }}" alt="Current photo">
+      {% endif %}
+      {{ form.image(accept="image/jpeg,image/png,image/webp") }}
+      <span class="form-help">JPG, PNG or WebP, up to 5 MB. It is resized and re-saved automatically.</span>
+      {% for error in form.image.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+
+    {% if item and item.image_path %}
+    <div class="checkbox-row">
+      {{ form.remove_image() }} {{ form.remove_image.label }}
+    </div>
+    {% endif %}
+
+    <div class="checkbox-row">
+      {{ form.is_available() }} {{ form.is_available.label }}
+    </div>
+
+    <button class="btn btn--primary" type="submit">Save item</button>
+    <a class="btn btn--secondary" href="{{ url_for('items.index') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

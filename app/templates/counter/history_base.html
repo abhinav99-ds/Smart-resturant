@@ -1,0 +1,18 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}History{% endblock %}
+{% block page_title %}History{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}">{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>History</h1>
+  <p>Read-only views of your orders, payments and tables. Days are Nepal days.</p>
+</div>
+<div class="btn-row" style="margin: 0 0 var(--space-4);">
+  <a class="btn {{ 'btn--primary' if tab == 'orders' else 'btn--secondary' }} btn--sm" href="{{ url_for('history.orders') }}">Orders</a>
+  <a class="btn {{ 'btn--primary' if tab == 'payments' else 'btn--secondary' }} btn--sm" href="{{ url_for('history.payments') }}">Payments</a>
+  <a class="btn {{ 'btn--primary' if tab == 'tables' else 'btn--secondary' }} btn--sm" href="{{ url_for('history.tables') }}">Table usage</a>
+</div>
+{% block history %}{% endblock %}
+{% endblock %}

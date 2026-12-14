@@ -1,0 +1,79 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Today at {{ current_user.restaurant.name }}</h1>
+  <p>Numbers are for today in Nepal time. Draft and voided bills are not counted.</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-card__label">Today's revenue</div>
+    <div class="stat-card__value">{{ stats.revenue_paisa|money(currency) }}</div>
+    <div class="stat-card__sub">Payments received today</div></div>
+  <div class="stat-card"><div class="stat-card__label">Sales billed today</div>
+    <div class="stat-card__value">{{ stats.sales_paisa|money(currency) }}</div>
+    <div class="stat-card__sub">Bills finalised today</div></div>
+  <div class="stat-card"><div class="stat-card__label">Orders today</div>
+    <div class="stat-card__value">{{ stats.orders_today }}</div>
+    <div class="stat-card__sub">Cancelled not counted</div></div>
+  <div class="stat-card"><div class="stat-card__label">Paid bills today</div>
+    <div class="stat-card__value">{{ stats.paid_bills_today }}</div></div>
+  <div class="stat-card"><div class="stat-card__label">Unpaid bills</div>
+    <div class="stat-card__value">{{ stats.unpaid_bills }}</div>
+    <div class="stat-card__sub">{{ stats.amount_due_paisa|money(currency) }} still due</div></div>
+  <div class="stat-card"><div class="stat-card__label">Bill requests waiting</div>
+    <div class="stat-card__value">{{ stats.bill_requests }}</div></div>
+  <div class="stat-card"><div class="stat-card__label">Active tables</div>
+    <div class="stat-card__value">{{ stats.active_tables }}</div>
+    <div class="stat-card__sub">{{ stats.tables_in_use }} in use</div></div>
+  <div class="stat-card"><div class="stat-card__label">Available tables</div>
+    <div class="stat-card__value">{{ stats.available_tables }}</div></div>
+  <div class="stat-card"><div class="stat-card__label">Low stock items</div>
+    <div class="stat-card__value">{{ stats.low_stock }}</div>
+    <div class="stat-card__sub"><a href="{{ url_for('stock.index', low=1) }}">View stock</a></div></div>
+</div>
+
+<div class="alert alert--warning" id="chart-note" role="alert" hidden>
+  The charts could not load (the Chart.js file is missing). The numbers above and below are still correct.
+</div>
+
+<div class="chart-grid">
+  <div class="card">
+    <div class="card__title">Sales per day (last 30 days)</div>
+    <div class="chart-box"><canvas id="chart-daily" role="img" aria-label="Sales per day"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card__title">Sales per month (last 12 months)</div>
+    <div class="chart-box"><canvas id="chart-monthly" role="img" aria-label="Sales per month"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card__title">Most popular items (last 30 days)</div>
+  {% if popular %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>Item</th><th>Sold</th><th>Revenue</th></tr></thead>
+      <tbody>
+        {% for name, qty, revenue in popular %}
+        <tr><td>{{ loop.index }}</td><td>{{ name }}</td><td>{{ qty }}</td><td>{{ revenue|money(currency) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><strong>No orders yet</strong>Popular items appear here once customers order.</div>
+  {% endif %}
+</div>
+
+<script id="dash-data" type="application/json">{{ charts|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

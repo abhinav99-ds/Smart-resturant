@@ -1,0 +1,22 @@
+/* Place-order messages and the confirmation screen. */
+.order-msg {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.order-msg--info  { color: var(--info);   background: var(--info-bg);   border-color: #bfdbfe; }
+.order-msg--error { color: var(--danger); background: var(--danger-bg); border-color: #fecaca; }
+
+.btn--block + .btn--block { margin-top: var(--space-2); }
+
+.confirm-head { text-align: center; margin-bottom: var(--space-3); }
+.confirm-check {
+  width: 56px; height: 56px;
+  margin: 0 auto var(--space-2);
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--success-bg); color: var(--success);
+  font-size: 1.75rem; font-weight: 700;
+}

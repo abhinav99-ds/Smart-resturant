@@ -1,0 +1,118 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Stock{% endblock %}
+{% block page_title %}Stock{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}">{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Stock</h1>
+  <p>What you have in the kitchen and store. Every change is recorded with who made it.</p>
+  <div class="btn-row">
+    <a class="btn btn--secondary btn--sm" href="{{ url_for('recipes.index') }}">Recipes</a>
+    <a class="btn btn--secondary btn--sm" href="{{ url_for('recipes.usage') }}">Usage report</a>
+  </div>
+</div>
+
+{% if low_count %}
+<div class="alert alert--warning" role="alert">
+  {{ low_count }} item(s) are low or out of stock.
+  {% if not only_low %}<a href="{{ url_for('stock.index', low=1) }}">Show only these</a>{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card__title">Add a new stock item</div>
+  <form method="post" action="{{ url_for('stock.index') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="inline-fields">
+      <div class="form-field">
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" maxlength="100" autocomplete="off"
+               placeholder="e.g. Chicken breast" value="{{ form.get('name', '') }}">
+      </div>
+      <div class="form-field">
+        <label for="unit">Counted in</label>
+        <select id="unit" name="unit">
+          {% for value, label in create_units %}
+          <option value="{{ value }}" {% if form.get('unit', 'kg') == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="inline-fields">
+      <div class="form-field">
+        <label for="quantity">How much do you have now?</label>
+        <input id="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off"
+               placeholder="e.g. 12" value="{{ form.get('quantity', '') }}">
+      </div>
+      <div class="form-field">
+        <label for="low_level">Warn me when it falls to (optional)</label>
+        <input id="low_level" name="low_level" type="text" inputmode="decimal" autocomplete="off"
+               placeholder="e.g. 2" value="{{ form.get('low_level', '') }}">
+      </div>
+    </div>
+    <p class="small-print">Both amounts use the unit you chose. You can type grams for a kilogram item later.</p>
+    <button class="btn btn--primary" type="submit">Add item</button>
+  </form>
+</div>
+
+<div class="card">
+  <form method="get" class="filters">
+    <div class="form-field"><label for="q">Search</label>
+      <input id="q" name="q" type="text" value="{{ search }}" maxlength="80" placeholder="e.g. milk"></div>
+    <div class="checkbox-row"><input id="low" name="low" type="checkbox" value="1" {% if only_low %}checked{% endif %}><label for="low">Low or empty only</label></div>
+    {% if is_admin %}
+    <div class="checkbox-row"><input id="inactive" name="inactive" type="checkbox" value="1" {% if show_inactive %}checked{% endif %}><label for="inactive">Show disabled</label></div>
+    {% endif %}
+    <button class="btn btn--primary" type="submit">Filter</button>
+    <a class="btn btn--secondary" href="{{ url_for('stock.index') }}">Clear</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card__title">{{ items|length }} item{{ '' if items|length == 1 else 's' }}</div>
+  {% if items %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Item</th><th>In stock</th><th>Warn at</th><th>Status</th><th>Quick update</th><th></th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td><strong>{{ item.name }}</strong></td>
+          <td>{{ item.quantity_text }}</td>
+          <td>{{ item.low_text }}</td>
+          <td>
+            {% if not item.is_active %}<span class="badge badge--neutral">Disabled</span>
+            {% elif item.is_empty %}<span class="badge badge--danger">Out of stock</span>
+            {% elif item.is_low %}<span class="badge badge--warning">Low</span>
+            {% else %}<span class="badge badge--success">OK</span>{% endif %}
+          </td>
+          <td>
+            {% if item.is_active %}
+            <form class="inline-form" method="post" action="{{ url_for('stock.move', item_id=item.id) }}"
+                  style="display:flex; gap:6px; align-items:center;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="back" value="list">
+              <input name="quantity" type="text" inputmode="decimal" autocomplete="off" placeholder="Qty"
+                     aria-label="Quantity" style="width:5.5rem; padding:6px;"
+                     onkeydown="if (event.key === 'Enter') { event.preventDefault(); }">
+              <select name="unit" aria-label="Unit" style="padding:6px;">
+                {% for value, label in unit_options[item.kind] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+              <button class="btn btn--primary btn--sm" type="submit" name="kind" value="received">Add</button>
+              <button class="btn btn--secondary btn--sm" type="submit" name="kind" value="used">Use</button>
+            </form>
+            {% endif %}
+          </td>
+          <td><a class="btn btn--secondary btn--sm" href="{{ url_for('stock.detail', item_id=item.id) }}">Details</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><strong>No stock items</strong>Add your first item above.</div>
+  {% endif %}
+</div>
+{% endblock %}

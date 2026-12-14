@@ -1,0 +1,53 @@
+{% extends "counter/history_base.html" %}
+{% block history %}
+<div class="card">
+  <form method="get" class="filters">
+    <div class="form-field"><label for="from">From</label>
+      <input id="from" name="from" type="date" value="{{ start.isoformat() }}" min="2020-01-01" max="{{ today }}"></div>
+    <div class="form-field"><label for="to">To</label>
+      <input id="to" name="to" type="date" value="{{ end.isoformat() }}" min="2020-01-01" max="{{ today }}"></div>
+    <div class="form-field"><label for="method">Method</label>
+      <select id="method" name="method"><option value="">All methods</option>
+        {% for value, label in methods %}<option value="{{ value }}" {% if value == method %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div class="form-field"><label for="staff">Confirmed by</label>
+      <select id="staff" name="staff"><option value="">Anyone</option>
+        {% for u in staff %}<option value="{{ u.id }}" {% if u.id == staff_id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}
+      </select></div>
+    <button class="btn btn--primary" type="submit">Filter</button>
+    <a class="btn btn--secondary" href="{{ url_for('history.payments') }}">Reset</a>
+  </form>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-card__label">Payments</div><div class="stat-card__value">{{ data.summary.count }}</div></div>
+  <div class="stat-card"><div class="stat-card__label">Total received</div><div class="stat-card__value">{{ data.summary.total_paisa|money(currency) }}</div></div>
+  {% for m in data.by_method %}
+  <div class="stat-card"><div class="stat-card__label">{{ labels.get(m.method, m.method) }} ({{ m.count }})</div>
+    <div class="stat-card__value" style="font-size: var(--text-lg);">{{ m.total_paisa|money(currency) }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card__title">Payments</div>
+  <p class="small-print" style="margin-top:0;">Payments are recorded by staff. The system does not verify eSewa, Khalti, bank or card payments automatically.</p>
+  {% if data.rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Time</th><th>Method</th><th>Amount</th><th>Reference</th><th>Bill</th><th>Table</th><th>Confirmed by</th></tr></thead>
+    <tbody>
+      {% for r in data.rows %}
+      <tr>
+        <td>{{ r.confirmed_at|npt }}</td><td>{{ labels.get(r.method, r.method) }}</td>
+        <td>{{ r.amount_paisa|money(currency) }}</td><td>{{ r.reference_note or '-' }}</td>
+        <td><a href="{{ url_for('billing.session_detail', session_id=r.session_id) }}">{{ r.bill_number }}</a></td>
+        <td>{{ r.table_number }}</td><td>{{ r.staff }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "counter/_pager.html" %}
+  {% else %}
+  <div class="empty-state"><strong>No payments found</strong>Try a wider date range or different filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+/* Tables and QR code pages (screen and print). */
+.back-link { display: inline-block; margin-bottom: var(--space-3); font-size: var(--text-sm); }
+
+.qr-panel { display: flex; gap: var(--space-8); flex-wrap: wrap; align-items: flex-start; }
+.qr-frame {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  line-height: 0;
+}
+.qr-frame img { width: 240px; height: 240px; image-rendering: pixelated; }
+.qr-info { flex: 1; min-width: 260px; }
+.qr-link {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+  background: var(--neutral-bg);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+/* ---------- Print sheet ---------- */
+.print-body { background: #fff; }
+.sheet-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: var(--space-4); flex-wrap: wrap;
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  max-width: 820px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+.qr-card {
+  border: 2px dashed #9ca3af;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  text-align: center;
+  background: #fff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qr-card__restaurant { font-weight: 600; color: var(--color-primary); }
+.qr-card__table { font-size: 2rem; font-weight: 700; line-height: 1.2; margin-bottom: var(--space-3); }
+.qr-card img { width: 100%; max-width: 260px; image-rendering: pixelated; }
+.qr-card__hint { font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-2); }
+
+@media (max-width: 600px) { .sheet { grid-template-columns: 1fr; } }
+
+@media print {
+  .no-print { display: none !important; }
+  .sheet { padding: 0; max-width: none; }
+  .qr-card { border: 1.5px dashed #888; }
+}

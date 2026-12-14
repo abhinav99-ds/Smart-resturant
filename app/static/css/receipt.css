@@ -1,0 +1,38 @@
+/* Receipt page: screen preview and 80 mm thermal print. */
+.receipt-body { margin: 0; background: #e5e7eb; }
+.receipt-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: var(--space-3); flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+}
+.receipt-help { max-width: 80mm; margin: var(--space-3) auto 0; padding: 0 var(--space-3); font-size: 0.75rem; color: var(--color-muted); }
+
+.receipt {
+  width: 80mm; max-width: 100%;
+  margin: var(--space-4) auto;
+  padding: 6mm 5mm;
+  background: #fff; color: #000;
+  box-shadow: var(--shadow-md);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12px; line-height: 1.4;
+}
+.r-center { text-align: center; }
+.r-logo { display: block; max-width: 40mm; max-height: 20mm; margin: 0 auto 2mm; filter: grayscale(1) contrast(1.2); }
+.r-name { font-size: 16px; font-weight: 700; }
+.r-line { border: 0; border-top: 1px dashed #000; margin: 3mm 0; }
+.r-row { display: flex; justify-content: space-between; gap: 3mm; }
+.r-row > :last-child { text-align: right; }
+.r-item { margin-bottom: 1.5mm; }
+.r-item__name { font-weight: 700; word-break: break-word; }
+.r-strong { font-weight: 700; }
+.r-total { font-size: 15px; font-weight: 700; }
+.r-ref { font-size: 10px; }
+.r-foot { text-align: center; margin-top: 4mm; }
+
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  html, body { background: #fff; }
+  .no-print { display: none !important; }
+  .receipt { width: 80mm; margin: 0; padding: 4mm; box-shadow: none; }
+}

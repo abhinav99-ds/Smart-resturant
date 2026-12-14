@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print QR codes | WebCraft Restaurant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tables.css') }}">
+</head>
+<body class="print-body">
+
+<div class="sheet-toolbar no-print">
+  <div>
+    <strong>{{ tables|length }} QR code{{ '' if tables|length == 1 else 's' }}</strong>
+    <span class="text-muted"> &middot; Print on A4 at 100% scale. Test-scan one before laminating.</span>
+  </div>
+  <div class="row-actions">
+    <button class="btn btn--primary" type="button" onclick="window.print()">Print</button>
+    <a class="btn btn--secondary" href="{{ url_for('tables.index') }}">Back to tables</a>
+  </div>
+</div>
+
+{% if tables %}
+<div class="sheet">
+  {% for t in tables %}
+  <section class="qr-card">
+    <div class="qr-card__restaurant">{{ restaurant.name }}</div>
+    <div class="qr-card__table">Table {{ t.table_number }}</div>
+    <img src="{{ url_for('tables.qr_png', table_id=t.id) }}" alt="QR code">
+    <div class="qr-card__hint">Scan with your phone camera to see the menu and order. No app needed.</div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <strong>No active tables to print</strong>
+  Add or activate a table first.
+</div>
+{% endif %}
+
+</body>
+</html>

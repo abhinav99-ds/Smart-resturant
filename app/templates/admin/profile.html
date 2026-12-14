@@ -1,0 +1,46 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Restaurant profile{% endblock %}
+{% block page_title %}Restaurant profile{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1>Restaurant profile</h1>
+  <p>These details appear on receipts. Tax and service charge changes apply only to bills finalised afterwards; old bills keep the rates they were issued with.</p></div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="card" style="max-width: 680px;">
+    <div class="card__title">Details</div>
+    <div class="form-field">{{ form.name.label }}{{ form.name(maxlength=120) }}
+      {% for e in form.name.errors %}<span class="form-error">{{ e }}</span>{% endfor %}</div>
+    <div class="form-field">{{ form.address.label }}{{ form.address(maxlength=255) }}</div>
+    <div class="form-field">{{ form.phone.label }}{{ form.phone(maxlength=30) }}</div>
+
+    <div class="form-field">
+      {{ form.logo.label }}
+      {% if restaurant.logo_path %}
+        <img class="preview-img" src="{{ url_for('static', filename='uploads/' ~ restaurant.logo_path) }}" alt="Current logo">
+      {% endif %}
+      {{ form.logo(accept="image/jpeg,image/png,image/webp") }}
+      <span class="form-help">JPG, PNG or WebP, up to 5 MB. It is resized and printed in black and white on receipts.</span>
+      {% for e in form.logo.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+    </div>
+    {% if restaurant.logo_path %}<div class="checkbox-row">{{ form.remove_logo() }} {{ form.remove_logo.label }}</div>{% endif %}
+  </div>
+
+  <div class="card" style="max-width: 680px;">
+    <div class="card__title">Money</div>
+    <div class="form-row">
+      <div class="form-field">{{ form.currency.label }}{{ form.currency(maxlength=3) }}
+        {% for e in form.currency.errors %}<span class="form-error">{{ e }}</span>{% endfor %}</div>
+      <div class="form-field">{{ form.tax_percent.label }}{{ form.tax_percent(inputmode="decimal") }}
+        <span class="form-help">Nepal VAT is normally 13. Confirm with your accountant.</span>
+        {% for e in form.tax_percent.errors %}<span class="form-error">{{ e }}</span>{% endfor %}</div>
+    </div>
+    <div class="form-field" style="max-width: 300px;">{{ form.service_percent.label }}{{ form.service_percent(inputmode="decimal") }}
+      <span class="form-help">Use 0 if you do not charge one (often 10 in restaurants).</span>
+      {% for e in form.service_percent.errors %}<span class="form-error">{{ e }}</span>{% endfor %}</div>
+  </div>
+  <button class="btn btn--primary" type="submit">Save profile</button>
+</form>
+{% endblock %}

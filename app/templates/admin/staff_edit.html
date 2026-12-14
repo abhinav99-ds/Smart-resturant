@@ -1,0 +1,24 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Edit staff{% endblock %}
+{% block page_title %}Edit staff{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1>Edit {{ user.username }}</h1>
+  <p>The username cannot be changed. Role changes are recorded in the audit log.</p></div>
+<div class="card" style="max-width: 520px;">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-field">
+      {{ form.full_name.label }}{{ form.full_name(maxlength=100) }}
+      {% for e in form.full_name.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+    </div>
+    <div class="form-field">
+      {{ form.role.label }}{{ form.role() }}
+      {% for e in form.role.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+    </div>
+    <button class="btn btn--primary" type="submit">Save</button>
+    <a class="btn btn--secondary" href="{{ url_for('staff.index') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

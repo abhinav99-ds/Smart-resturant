@@ -1,0 +1,68 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Staff{% endblock %}
+{% block page_title %}Staff{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Staff accounts</h1>
+  <p>Passwords are generated for you and shown once. Disabled people are signed out immediately.</p>
+</div>
+
+<div class="card">
+  <div class="card__title">Add a staff member</div>
+  <form method="post" class="inline-add" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-field">
+      {{ form.full_name.label }}{{ form.full_name(autocomplete="off", maxlength=100) }}
+      {% for e in form.full_name.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+    </div>
+    <div class="form-field">
+      {{ form.username.label }}{{ form.username(autocomplete="off", maxlength=50, placeholder="e.g. sita") }}
+      {% for e in form.username.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+    </div>
+    <div class="form-field">
+      {{ form.role.label }}{{ form.role() }}
+      {% for e in form.role.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+    </div>
+    <button class="btn btn--primary" type="submit">Create account</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card__title">Team ({{ staff|length }})</div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in staff %}
+        <tr>
+          <td><strong>{{ u.full_name }}</strong>{% if u.id == me %} <span class="badge badge--info">You</span>{% endif %}</td>
+          <td>{{ u.username }}</td>
+          <td><span class="badge badge--neutral">{{ u.role.name|capitalize }}</span></td>
+                    <td>{% if u.is_active %}<span class="badge badge--success">Active</span>{% else %}<span class="badge badge--danger">Disabled</span>{% endif %}
+            {% if u.must_change_password %}<span class="badge badge--warning">Must change password</span>{% endif %}</td>
+          <td>{{ u.last_login_at|npt if u.last_login_at else 'Never' }}</td>
+          <td>
+            <div class="row-actions">
+              <a class="btn btn--secondary btn--sm" href="{{ url_for('staff.edit', user_id=u.id) }}">Edit</a>
+              {% if u.id != me %}
+              <form class="inline-form" method="post" action="{{ url_for('staff.toggle', user_id=u.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--secondary btn--sm" type="submit">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+              </form>
+              <form class="inline-form" method="post" action="{{ url_for('staff.reset_password', user_id=u.id) }}"
+                    onsubmit="return confirm('Create a new password for {{ u.full_name|e }}? Their old password and sessions stop working.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--secondary btn--sm" type="submit">Reset password</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

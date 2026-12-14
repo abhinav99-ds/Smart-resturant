@@ -1,0 +1,123 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Location and ordering{% endblock %}
+{% block page_title %}Location and ordering{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Location and ordering</h1>
+  <p>Customers can order if they are on the cafe Wi-Fi <strong>or</strong> physically inside the allowed distance.
+     These checks are strong signals, not perfect proof of presence.</p>
+</div>
+
+{% if settings.latitude is none or settings.longitude is none %}
+<div class="alert alert--warning" role="alert">
+  The cafe location is not set. GPS ordering cannot work until you enter it below. Wi-Fi ordering still can.
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card__title">Your connection right now</div>
+  <p style="margin-top:0;">The server currently sees this device as <strong>{{ your_ip or 'unknown' }}</strong>
+    ({{ your_ip_kind }}).</p>
+  {% if your_ip_kind == 'public' %}
+    <p class="text-muted">If you are using the cafe Wi-Fi right now, this is the address to register.</p>
+  {% else %}
+    <div class="alert alert--info" role="alert">
+      This is a {{ your_ip_kind }} address, so it only works while testing on your own computer or home network.
+      For a real cafe, open this page from a device on the cafe Wi-Fi after the system is online.
+    </div>
+  {% endif %}
+  <form class="inline-form" method="post" action="{{ url_for('settings.add_my_ip') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn--secondary" type="submit">Add this address to the cafe Wi-Fi list</button>
+  </form>
+</div>
+
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+
+  <div class="card">
+    <div class="card__title">Where is the cafe?</div>
+    <div class="form-row">
+      <div class="form-field">
+        {{ form.latitude.label }}
+        {{ form.latitude(inputmode="decimal", autocomplete="off", placeholder="e.g. 27.7172") }}
+        {% for error in form.latitude.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="form-field">
+        {{ form.longitude.label }}
+        {{ form.longitude(inputmode="decimal", autocomplete="off", placeholder="e.g. 85.3240") }}
+        {% for error in form.longitude.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+    </div>
+    <p class="form-help">
+      How to find them: open Google Maps, right-click the cafe's front door, and click the numbers that appear
+      to copy them (latitude first).
+      {% if settings.latitude is not none and settings.longitude is not none %}
+        <a href="https://www.google.com/maps?q={{ settings.latitude }},{{ settings.longitude }}" target="_blank" rel="noopener">Check the saved location on a map</a>.
+      {% endif %}
+    </p>
+
+    <div class="form-row">
+      <div class="form-field">
+        {{ form.gps_radius_m.label }}
+        {{ form.gps_radius_m() }}
+        <span class="form-help">Default 200. Larger gardens or rooftops may need more.</span>
+        {% for error in form.gps_radius_m.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+      <div class="form-field">
+        {{ form.max_gps_accuracy_m.label }}
+        {{ form.max_gps_accuracy_m() }}
+        <span class="form-help">A phone that reports a worse accuracy than this is not trusted.</span>
+        {% for error in form.max_gps_accuracy_m.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__title">Cafe Wi-Fi addresses</div>
+    <div class="form-field">
+      {{ form.registered_ips.label }}
+      {{ form.registered_ips(rows=3, placeholder="One address per line, e.g. 203.0.113.25") }}
+      <span class="form-help">
+        This is the cafe's public internet address, not the Wi-Fi password.
+        Many internet providers change it from time to time. If customers on Wi-Fi suddenly cannot order,
+        come back here and add the new address (GPS keeps working meanwhile).
+      </span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__title">Ordering rules</div>
+    <div class="checkbox-row">{{ form.ordering_enabled() }} {{ form.ordering_enabled.label }}</div>
+
+    <div class="form-field" style="max-width: 320px;">
+      {{ form.order_grant_minutes.label }}
+      {{ form.order_grant_minutes() }}
+      {% for error in form.order_grant_minutes.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+
+    <div class="checkbox-row">{{ form.daily_pin_enabled() }} {{ form.daily_pin_enabled.label }}</div>
+    <div class="form-field" style="max-width: 320px;">
+      {{ form.pin_valid_hours.label }}
+      {{ form.pin_valid_hours() }}
+      <span class="form-help">24 means the PIN changes every night at midnight, Nepal time.</span>
+      {% for error in form.pin_valid_hours.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+  </div>
+
+  <button class="btn btn--primary" type="submit">Save settings</button>
+</form>
+
+{% if pin %}
+<div class="card" style="margin-top: var(--space-6);">
+  <div class="card__title">Today's PIN</div>
+  <div style="font-size: 2.5rem; font-weight: 700; letter-spacing: 0.3em;">{{ pin }}</div>
+  <p class="text-muted" style="margin-bottom:0;">
+    Display this inside the cafe, for example on a small sign at the counter.
+    It stops working at {{ pin_expires|npt }} (Nepal time) and a new one starts automatically.
+  </p>
+</div>
+{% endif %}
+{% endblock %}

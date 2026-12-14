@@ -1,0 +1,74 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Recipe: {{ item.name }}{% endblock %}
+{% block page_title %}Recipe{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}">{% endblock %}
+
+{% block content %}
+{% set kind_word = {'weight': 'weight', 'volume': 'liquid', 'count': 'pieces'} %}
+<a class="back-link" href="{{ url_for('recipes.index') }}">&larr; All recipes</a>
+<div class="page-header">
+  <h1>{{ item.name }}</h1>
+  <p>What <strong>one portion</strong> uses. Ordering 3 portions uses 3 times these amounts.</p>
+</div>
+
+<div class="card">
+  <div class="card__title">Ingredients ({{ lines|length }})</div>
+  {% if lines %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Ingredient</th><th>Per portion</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for line, amount_text in lines %}
+      <tr>
+        <td><strong>{{ line.stock_item.name }}</strong></td>
+        <td>{{ amount_text }}</td>
+        <td>{% if line.stock_item.is_active %}<span class="badge badge--success">Tracked</span>
+            {% else %}<span class="badge badge--neutral">Stock item disabled, not reduced</span>{% endif %}</td>
+        <td>{% if is_admin %}
+          <form class="inline-form" method="post"
+                action="{{ url_for('recipes.remove_line', menu_item_id=item.id, line_id=line.id) }}"
+                onsubmit="return confirm('Remove this ingredient from the recipe?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--danger btn--sm" type="submit">Remove</button>
+          </form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty-state"><strong>No recipe yet</strong>Serving this item will not change any stock.</div>
+  {% endif %}
+</div>
+
+{% if is_admin %}
+<div class="card">
+  <div class="card__title">Add an ingredient</div>
+  {% if lines|length >= max_lines %}
+    <p class="text-muted">A recipe can have at most {{ max_lines }} ingredients. You can still change an amount by choosing the same ingredient.</p>
+  {% endif %}
+  {% if choices %}
+  <form method="post" action="{{ url_for('recipes.add_line', menu_item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="inline-fields">
+      <div class="form-field"><label for="stock_item_id">Ingredient</label>
+        <select id="stock_item_id" name="stock_item_id">
+          {% for s in choices %}<option value="{{ s.id }}">{{ s.name }} ({{ kind_word[s.kind] }})</option>{% endfor %}
+        </select></div>
+      <div class="form-field"><label for="amount">Amount for one portion</label>
+        <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 120"></div>
+    </div>
+    <div class="form-field" style="max-width: 260px;"><label for="unit">Unit</label>
+      <select id="unit" name="unit">
+        {% for value, label in unit_choices %}<option value="{{ value }}" {% if value == 'g' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <p class="small-print">The unit must match how the ingredient is counted (weight, liquid or pieces). Choosing an ingredient that is already in the recipe replaces its amount.</p>
+    <button class="btn btn--primary" type="submit">Save ingredient</button>
+  </form>
+  {% else %}
+  <div class="empty-state"><strong>No stock items yet</strong><a href="{{ url_for('stock.index') }}">Add stock items first</a>.</div>
+  {% endif %}
+</div>
+{% else %}
+<p class="small-print">Only an administrator can change recipes.</p>
+{% endif %}
+{% endblock %}

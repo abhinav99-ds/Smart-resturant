@@ -1,0 +1,73 @@
+/* "My bill" sheet on the customer menu. */
+.menu-header {
+    position: relative;
+}
+
+.bill-open {
+    position: absolute;
+    right: var(--space-4);
+    top: var(--space-6);
+}
+
+.bill-order {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.bill-order--cancelled {
+    opacity: 0.55;
+}
+
+.bill-order--cancelled .bill-line span:first-child {
+    text-decoration: line-through;
+}
+
+.bill-order__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+}
+
+.bill-line {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    padding: 2px 0;
+}
+
+.bill-note {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
+.bill-row {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-1) 0;
+    font-size: var(--text-sm);
+}
+
+.bill-row--total {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+}
+
+.bill-estimate {
+    margin: var(--space-2) 0 var(--space-3);
+}
+
+#bill-form {
+    margin-top: var(--space-3);
+}
+
+#bill-form .form-field input {
+    width: 100%;
+}
+#bill-body .btn--block { margin-top: var(--space-3); }

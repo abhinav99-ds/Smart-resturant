@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Receipt {{ r.bill_number }} | {{ r.restaurant_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/receipt.css') }}">
+</head>
+<body class="receipt-body">
+
+<div class="receipt-toolbar no-print">
+  <a class="btn btn--secondary btn--sm" href="{{ back_url }}">&larr; {{ back_label }}</a>
+  <button class="btn btn--primary btn--sm" type="button" onclick="window.print()">Print / Save as PDF</button>
+</div>
+<p class="receipt-help no-print">
+  Thermal printer: choose your printer, paper size 80 mm, margins None, scale 100%.
+  To save a PDF, choose "Save as PDF" as the printer.
+</p>
+
+<main class="receipt" id="receipt">
+  <header class="r-center">
+    {% if r.logo_path %}<img class="r-logo" src="{{ url_for('static', filename='uploads/' ~ r.logo_path) }}" alt="">{% endif %}
+    <div class="r-name">{{ r.restaurant_name }}</div>
+    {% if r.address %}<div>{{ r.address }}</div>{% endif %}
+    {% if r.phone %}<div>Tel: {{ r.phone }}</div>{% endif %}
+  </header>
+
+  <hr class="r-line">
+  <div class="r-row"><span>Bill</span><strong>{{ r.bill_number }}</strong></div>
+  <div class="r-row"><span>Session</span><span>#{{ r.session_id }}</span></div>
+  <div class="r-row"><span>Table</span><span>{{ r.table_number }}</span></div>
+  <div class="r-row"><span>Customer</span><span>{{ r.customer_name }}</span></div>
+  <div class="r-row"><span>Phone</span><span>{{ r.customer_phone }}</span></div>
+  <div class="r-row"><span>Date</span><span>{{ r.bill_time }}</span></div>
+
+  <hr class="r-line">
+  {% for line in r.lines %}
+  <div class="r-item">
+    <div class="r-item__name">{{ line.name }}</div>
+    <div class="r-row">
+      <span>{{ line.qty }} &times; {{ line.unit_price_paisa|money(r.currency) }}</span>
+      <span>{{ line.total_paisa|money(r.currency) }}</span>
+    </div>
+  </div>
+  {% endfor %}
+
+  <hr class="r-line">
+  <div class="r-row"><span>Subtotal</span><span>{{ r.subtotal_paisa|money(r.currency) }}</span></div>
+  {% if r.discount_paisa > 0 %}
+  <div class="r-row"><span>Discount</span><span>-{{ r.discount_paisa|money(r.currency) }}</span></div>
+  {% endif %}
+  {% if r.service_paisa > 0 %}
+  <div class="r-row"><span>Service charge ({{ r.service_pct }}%)</span><span>{{ r.service_paisa|money(r.currency) }}</span></div>
+  {% endif %}
+  {% if r.tax_paisa > 0 %}
+  <div class="r-row"><span>Tax ({{ r.tax_pct }}%)</span><span>{{ r.tax_paisa|money(r.currency) }}</span></div>
+  {% endif %}
+  <div class="r-row r-total"><span>TOTAL</span><span>{{ r.total_paisa|money(r.currency) }}</span></div>
+
+  <hr class="r-line">
+  {% for p in r.payments %}
+  <div class="r-row"><span>{{ p.label }}</span><span>{{ p.amount_paisa|money(r.currency) }}</span></div>
+  {% if p.reference %}<div class="r-ref">Ref: {{ p.reference }}</div>{% endif %}
+  {% endfor %}
+  <div class="r-row"><span>Payment method</span><span>{{ r.method_summary }}</span></div>
+  {% if r.due_paisa > 0 %}
+  <div class="r-row"><span>Balance due</span><span>{{ r.due_paisa|money(r.currency) }}</span></div>
+  {% endif %}
+  <div class="r-row r-strong"><span>Payment status</span><span>{{ r.status_label }}</span></div>
+  {% if r.paid_time %}<div class="r-row"><span>Paid</span><span>{{ r.paid_time }}</span></div>{% endif %}
+
+  <hr class="r-line">
+  <div class="r-foot">
+    Thank you for visiting {{ r.restaurant_name }}!<br>
+    We hope to see you again.
+  </div>
+</main>
+
+</body>
+</html>

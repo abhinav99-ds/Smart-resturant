@@ -1,0 +1,28 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Edit stock item{% endblock %}
+{% block page_title %}Edit stock item{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1>Edit {{ item.name }}</h1>
+  <p>How the item is counted (weight, liquid or pieces) cannot be changed, because that would make its history wrong.</p></div>
+<div class="card" style="max-width: 560px;">
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-field"><label for="name">Name</label>
+      <input id="name" name="name" type="text" maxlength="100" value="{{ form.get('name', item.name) }}"></div>
+    <div class="inline-fields">
+      <div class="form-field"><label for="low_level">Warn me when it falls to</label>
+        <input id="low_level" name="low_level" type="text" inputmode="decimal" value="{{ form.get('low_level', low_input) }}"></div>
+      <div class="form-field"><label for="unit">Unit</label>
+        <select id="unit" name="unit">
+          {% for value, label in unit_options[item.kind] %}
+          <option value="{{ value }}" {% if form.get('unit', default_unit) == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select></div>
+    </div>
+    <button class="btn btn--primary" type="submit">Save</button>
+    <a class="btn btn--secondary" href="{{ url_for('stock.detail', item_id=item.id) }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

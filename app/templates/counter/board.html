@@ -1,0 +1,66 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
+{% block head_extra %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/board.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="board-top">
+  <div class="page-header">
+    <h1>{{ heading }}</h1>
+    <p class="live-line" id="live-line">Connecting...</p>
+  </div>
+  <button class="btn btn--secondary btn--sm" type="button" id="sound-toggle">Turn sound on</button>
+</div>
+
+<div class="board-msg alert alert--danger" id="board-msg" role="alert" hidden></div>
+{% if mode == 'kitchen' and low_stock %}
+<div class="alert alert--warning" role="alert">{{ low_stock }} stock item(s) are low or out of stock. <a href="{{ url_for('stock.index', low=1) }}">See which</a></div>
+{% endif %}
+
+{% if mode == 'counter' %}
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-card__label">New orders</div><div class="stat-card__value" data-count="new">0</div></div>
+  <div class="stat-card"><div class="stat-card__label">In the kitchen</div><div class="stat-card__value" data-count="kitchen">0</div></div>
+  <div class="stat-card"><div class="stat-card__label">Ready to serve</div><div class="stat-card__value" data-count="ready">0</div></div>
+  <div class="stat-card"><div class="stat-card__label">Orders today</div><div class="stat-card__value" data-count="orders_today">0</div></div>
+  <div class="stat-card"><div class="stat-card__label">Tables in use</div><div class="stat-card__value" data-count="tables_in_use">0</div></div>
+  <div class="stat-card"><div class="stat-card__label">Low stock items</div><div class="stat-card__value" data-count="low_stock">0</div><div class="stat-card__sub"><a href="{{ url_for('stock.index', low=1) }}">View stock</a></div></div>
+</div>
+
+<div class="card">
+  <div class="card__title">Tables</div>
+  <div class="tables-strip" id="tables-strip"></div>
+</div>
+
+<div class="card" id="bill-requests" data-api="{{ url_for('counter_bills.pending') }}">
+  <div class="card__title">Bill requests <span class="badge badge--neutral" id="br-count">0</span></div>
+  <div id="br-list" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px;">
+    <div class="board-empty">No bill requests.</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="board" id="board"
+     data-mode="{{ mode }}"
+     data-api="{{ api_url }}"
+     data-status-url="{{ status_url }}"
+     data-alert-status="{{ alert_status }}"
+     data-currency="{{ currency }}">
+  {% for col in columns %}
+  <section class="board-col" data-statuses="{{ col.statuses|join(',') }}">
+    <h2 class="board-col__title">{{ col.title }} <span class="badge badge--neutral" data-col-count>0</span></h2>
+    <div class="board-col__list"></div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/board.js') }}"></script>
+{% if mode == 'counter' %}<script src="{{ url_for('static', filename='js/bills_board.js') }}"></script>{% endif %}
+{% endblock %}

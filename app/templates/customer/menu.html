@@ -1,0 +1,152 @@
+{% extends "base_customer.html" %}
+
+{% block title %}Table {{ table.table_number }} | {{ restaurant.name }}{% endblock %}
+{% block body_class %}customer-body{% endblock %}
+{% block head_extra %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bill.css') }}">
+{% endblock %}
+
+{% block body %}
+<header class="menu-header">
+  <h1>{{ restaurant.name }}</h1>
+  <p>Table {{ table.table_number }}</p>
+  <button class="btn btn--secondary btn--sm bill-open" type="button" id="bill-open">My bill</button>
+</header>
+
+{% if require_check %}
+<section class="access-panel access-panel--info" id="access-panel"
+         data-url="{{ url_for('customer.table_landing', token=table.qr_token) }}"
+         data-state="{{ access_state }}" aria-live="polite">
+  <div class="access-panel__text" id="access-text">
+    {% if access_state == 'verified' %}Ordering unlocked. You are verified.
+    {% elif access_state == 'needs_pin' %}Enter today's PIN, shown inside the cafe, to start ordering.
+    {% else %}Checking whether you are at the cafe...{% endif %}
+  </div>
+  <button class="btn btn--primary btn--sm" type="button" id="btn-location" hidden>Verify my location</button>
+  <form class="pin-form" id="pin-form" autocomplete="off" hidden>
+    <input id="pin-input" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+           placeholder="6-digit PIN" aria-label="Daily PIN">
+    <button class="btn btn--primary btn--sm" type="submit">Submit PIN</button>
+  </form>
+</section>
+{% endif %}
+
+<div class="notice">
+  {% if require_check %}
+    Browse the menu and build your cart. To order, you must be at the cafe: connect to the cafe Wi-Fi or verify your location above.
+  {% else %}
+    Browse the menu, build your cart and place your order. Staff will bring it to your table.
+  {% endif %}
+</div>
+<div class="notice notice--warn" id="cart-notice" hidden>
+  Some items in your cart are no longer available and were removed.
+</div>
+<noscript>
+  <div class="notice notice--warn">Please turn on JavaScript to use the cart and place orders.</div>
+</noscript>
+
+{% if groups %}
+<nav class="cat-nav" aria-label="Menu categories">
+  {% for group in groups %}
+    <a class="chip" href="#cat-{{ group.category.id }}">{{ group.category.name }}</a>
+  {% endfor %}
+</nav>
+
+{% for group in groups %}
+<section class="menu-section" id="cat-{{ group.category.id }}">
+  <h2>{{ group.category.name }}</h2>
+  {% for item in group['items'] %}
+  <article class="item">
+    {% if item.image_path %}
+      <img class="item__img" src="{{ url_for('static', filename='uploads/' ~ item.image_path) }}" alt="" loading="lazy">
+    {% else %}
+      <div class="item__img item__img--empty" aria-hidden="true">{{ item.name[:1]|upper }}</div>
+    {% endif %}
+    <div class="item__body">
+      <div class="item__name">{{ item.name }}</div>
+      {% if item.description %}<div class="item__desc">{{ item.description }}</div>{% endif %}
+      <div class="item__foot">
+        <span class="item__price">{{ item.price_paisa|money(currency) }}</span>
+        <div class="item__action" data-id="{{ item.id }}"></div>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+  <strong>The menu is being updated</strong>
+  Please ask a member of staff for help.
+</div>
+{% endif %}
+
+<button class="cart-bar" id="cart-bar" type="button" hidden>
+  <span><span id="cart-count">0</span> item(s)</span>
+  <span>View cart &middot; <span id="cart-total"></span></span>
+</button>
+
+<div class="overlay" id="cart-overlay" hidden></div>
+<section class="sheet" id="cart-sheet" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+  <div class="sheet__head">
+    <h2 id="cart-title">Your cart</h2>
+    <button class="btn btn--secondary btn--sm" id="cart-close" type="button">Close</button>
+  </div>
+  <div id="cart-lines"></div>
+  <div class="cart-total-row"><span>Subtotal</span><strong id="cart-subtotal"></strong></div>
+  <p class="form-help" style="margin-top:0;">Taxes and discounts are added on your final bill.</p>
+  <div class="order-msg" id="order-msg" role="status" aria-live="polite" hidden></div>
+  <button class="btn btn--primary btn--block" type="button" id="place-order"
+          data-url="{{ url_for('customer.place_order', token=table.qr_token) }}" disabled>Place order</button>
+  <button class="btn btn--secondary btn--block" type="button" id="order-refresh" hidden>Refresh menu</button>
+  <p class="form-help" id="order-hint" hidden>Verify your location at the top of the page to place your order.</p>
+  <p class="form-help">Your cart is saved on this phone while you browse.</p>
+</section>
+
+<div class="overlay" id="confirm-overlay" hidden></div>
+<section class="sheet" id="confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+  <div class="confirm-head">
+    <div class="confirm-check" aria-hidden="true">&#10003;</div>
+    <h2 id="confirm-title">Order received</h2>
+    <p class="text-muted" id="confirm-meta" style="margin:0;"></p>
+  </div>
+  <div id="confirm-lines"></div>
+  <div class="cart-total-row"><span>Order total</span><strong id="confirm-total"></strong></div>
+  <p class="form-help" style="margin-top:0;">Your order has been sent to the counter. Taxes and discounts are added on your final bill.</p>
+  <button class="btn btn--primary btn--block" id="confirm-close" type="button">Back to menu</button>
+</section>
+
+<div class="overlay" id="bill-overlay" hidden></div>
+<section class="sheet" id="bill-sheet" role="dialog" aria-modal="true" aria-labelledby="bill-title"
+         data-url="{{ url_for('customer_bill.running_bill', token=table.qr_token) }}"
+         data-request-url="{{ url_for('customer_bill.submit_bill_request', token=table.qr_token) }}" hidden>
+  <div class="sheet__head">
+    <h2 id="bill-title">My bill</h2>
+    <button class="btn btn--secondary btn--sm" id="bill-close" type="button">Close</button>
+  </div>
+  <div id="bill-body"><p class="text-muted">Loading...</p></div>
+  <div class="order-msg" id="bill-msg" role="status" aria-live="polite" hidden></div>
+  <button class="btn btn--primary btn--block" type="button" id="bill-request-open" hidden>Request final bill</button>
+  <form id="bill-form" novalidate hidden>
+    <div class="form-field">
+      <label for="bill-name">Full name</label>
+      <input id="bill-name" type="text" autocomplete="name" maxlength="100">
+      <span class="form-error" id="bill-name-error"></span>
+    </div>
+    <div class="form-field">
+      <label for="bill-phone">Mobile number</label>
+      <input id="bill-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="98XXXXXXXX">
+      <span class="form-error" id="bill-phone-error"></span>
+    </div>
+    <p class="form-help">Your name and number are used for your bill and receipt. Other customers cannot see them.</p>
+    <button class="btn btn--primary btn--block" type="submit" id="bill-submit">Send bill request</button>
+  </form>
+</section>
+
+<script id="menu-data" type="application/json">{{ menu_data|tojson }}</script>
+<script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mybill.js') }}"></script>
+{% if require_check %}<script src="{{ url_for('static', filename='js/access.js') }}"></script>{% endif %}
+{% endblock %}

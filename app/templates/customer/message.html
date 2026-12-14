@@ -1,0 +1,15 @@
+{% extends "base_customer.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+<main class="auth-page">
+  <div class="auth-card" style="text-align:center;">
+    {% if restaurant %}
+      <div class="auth-brand"><h1>{{ restaurant.name }}</h1></div>
+    {% endif %}
+    <h2>{{ title }}</h2>
+    <p class="text-muted">{{ message }}</p>
+  </div>
+</main>
+{% endblock %}

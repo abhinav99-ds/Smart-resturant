@@ -1,0 +1,52 @@
+/* Counter and kitchen boards. */
+.board-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; }
+.live-line { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+.live-line.is-live { color: var(--success); }
+.board-msg { margin-bottom: var(--space-4); }
+
+.tables-strip { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tchip {
+  display: flex; flex-direction: column; min-width: 96px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-surface); font-size: var(--text-sm);
+}
+.tchip strong { font-size: var(--text-base); }
+.tchip small { font-size: 0.75rem; }
+.tchip--available { color: var(--color-muted); }
+.tchip--occupied { background: var(--info-bg); color: var(--info); border-color: #bfdbfe; }
+.tchip--new_order { background: var(--warning-bg); color: var(--warning); border-color: #fde68a; }
+.tchip--preparing { background: var(--info-bg); color: var(--info); border-color: #bfdbfe; }
+.tchip--ready { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
+.tchip--bill_requested, .tchip--payment_pending { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.board-col { background: rgba(0, 0, 0, 0.03); border-radius: var(--radius-lg); padding: var(--space-3); min-height: 160px; }
+.board-col__title { font-size: var(--text-base); margin-bottom: var(--space-3); display: flex; justify-content: space-between; align-items: center; }
+.board-col__list { display: flex; flex-direction: column; gap: var(--space-3); }
+.board-empty { color: var(--color-muted); font-size: var(--text-sm); text-align: center; padding: var(--space-6) var(--space-2); }
+
+.ocard {
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+  padding: var(--space-3) var(--space-4);
+}
+.ocard--received { border-left-color: var(--color-accent); }
+.ocard--accepted, .ocard--preparing { border-left-color: var(--info); }
+.ocard--ready { border-left-color: var(--success); }
+.ocard--late { background: #fff7ed; }
+.ocard.is-new { animation: flash 1.4s ease-out 3; }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(224, 122, 31, 0.8); } 100% { box-shadow: 0 0 0 14px rgba(224, 122, 31, 0); } }
+
+.ocard__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.ocard__title { font-weight: 700; }
+.ocard__meta { color: var(--color-muted); font-size: 0.75rem; margin: 2px 0 var(--space-2); }
+.ocard__items { list-style: none; margin: 0 0 var(--space-2); padding: 0; font-size: var(--text-sm); }
+.ocard__items li { padding: 2px 0; }
+.ocard__note { color: var(--danger); font-size: 0.75rem; font-weight: 600; }
+.ocard__total { font-weight: 700; margin-bottom: var(--space-2); }
+.ocard__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ocard__wait { color: var(--color-muted); font-size: var(--text-sm); }
+
+@media (max-width: 1000px) { .board { grid-template-columns: 1fr; } }

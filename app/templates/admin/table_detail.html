@@ -1,0 +1,97 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Table {{ table.table_number }}{% endblock %}
+{% block page_title %}Table {{ table.table_number }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tables.css') }}">{% endblock %}
+
+{% block content %}
+{% set labels = {'active': 'Occupied', 'bill_requested': 'Bill requested', 'payment_pending': 'Payment pending'} %}
+{% set history_badges = {'active': 'info', 'bill_requested': 'warning', 'payment_pending': 'warning', 'closed': 'neutral', 'voided': 'danger'} %}
+
+<a class="back-link" href="{{ url_for('tables.index') }}">&larr; All tables</a>
+
+<div class="page-header">
+  <h1>Table {{ table.table_number }}</h1>
+  <p>
+    {% if not table.is_active %}
+      <span class="badge badge--neutral">Inactive</span>
+    {% elif open_status %}
+      <span class="badge badge--warning">{{ labels[open_status] }}</span>
+    {% else %}
+      <span class="badge badge--success">Available</span>
+    {% endif %}
+  </p>
+</div>
+
+{% if base_url_is_local %}
+<div class="alert alert--warning" role="alert">
+  This QR code points to <strong>{{ base_url }}</strong>, which only works on this computer.
+  Set <code>BASE_URL</code> in your <code>.env</code> file before printing codes for real use.
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card__title">QR code</div>
+  <div class="qr-panel">
+    <div class="qr-frame">
+      <img src="{{ url_for('tables.qr_png', table_id=table.id) }}" alt="QR code for table {{ table.table_number }}">
+    </div>
+    <div class="qr-info">
+      <p class="text-muted" style="margin-top:0;">Customers scan this code to open the menu for this table. It links to:</p>
+      <div class="qr-link">{{ link }}</div>
+      <div class="row-actions">
+        <a class="btn btn--primary" href="{{ url_for('tables.qr_png', table_id=table.id, download=1) }}">Download PNG</a>
+        <a class="btn btn--secondary" href="{{ url_for('tables.print_sheet', table=table.id) }}" target="_blank" rel="noopener">Print</a>
+        <a class="btn btn--secondary" href="{{ link }}" target="_blank" rel="noopener">Open link</a>
+        <a class="btn btn--secondary" href="{{ url_for('tables.edit', table_id=table.id) }}">Rename</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card__title">Replace this QR code</div>
+  <p class="text-muted" style="margin-top:0;">
+    Use this if a printed code was copied, photographed or damaged. A new code is created and the
+    <strong>old printed code stops working immediately</strong>.
+    {% if open_status %}Customers currently seated here will need to scan the new code.{% endif %}
+  </p>
+  <form class="inline-form" method="post" action="{{ url_for('tables.regenerate', table_id=table.id) }}"
+        onsubmit="return confirm('Create a new QR code? The old printed code will stop working immediately.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn--danger" type="submit">Generate new QR code</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card__title">Session history</div>
+  {% if sessions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Started</th><th>Status</th><th>Orders</th><th>Total</th><th>Verified by</th><th>Customer</th><th>Closed</th></tr>
+      </thead>
+      <tbody>
+        {% for s, order_count, total in sessions %}
+        <tr>
+          <td>{{ s.started_at|npt }}</td>
+          <td><span class="badge badge--{{ history_badges.get(s.session_status, 'neutral') }}">{{ s.session_status|replace('_', ' ')|capitalize }}</span></td>
+          <td>{{ order_count }}</td>
+          <td>{{ total|money }}</td>
+          <td>{{ s.verification_method or '-' }}</td>
+          <td>{{ s.customer_name or '-' }}</td>
+          <td>{{ s.closed_at|npt }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="form-help" style="margin-top: var(--space-3);">Times are in Nepal time. Cancelled orders are not counted.</p>
+  {% else %}
+  <div class="empty-state">
+    <strong>No sessions yet</strong>
+    Sessions appear here after customers order from this table.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

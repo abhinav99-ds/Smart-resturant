@@ -1,0 +1,42 @@
+/* Page-level styles: alerts, login card, error pages. */
+
+/* ---------- Alerts (flash messages) ---------- */
+.alert {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+}
+.alert--danger  { color: var(--danger);  background: var(--danger-bg);  border-color: #fecaca; }
+.alert--success { color: var(--success); background: var(--success-bg); border-color: #bbf7d0; }
+.alert--info    { color: var(--info);    background: var(--info-bg);    border-color: #bfdbfe; }
+.alert--warning { color: var(--warning); background: var(--warning-bg); border-color: #fde68a; }
+
+/* ---------- Centered pages (login, errors) ---------- */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-8);
+}
+.auth-brand { text-align: center; margin-bottom: var(--space-6); }
+.auth-brand h1 { font-size: var(--text-xl); color: var(--color-primary); }
+.auth-brand p { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+
+.btn--block { width: 100%; padding: var(--space-3) var(--space-4); }
+.text-muted { color: var(--color-muted); }
+.error-code { font-size: 3.5rem; font-weight: 700; color: var(--color-primary); line-height: 1; }
+
+/* ---------- Top bar user area ---------- */
+.topbar__user { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; font-size: var(--text-sm); }
+.inline-form { margin: 0; }

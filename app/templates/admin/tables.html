@@ -1,0 +1,94 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Tables and QR codes{% endblock %}
+{% block page_title %}Tables and QR codes{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tables.css') }}">{% endblock %}
+
+{% block content %}
+{% set labels = {'active': 'Occupied', 'bill_requested': 'Bill requested', 'payment_pending': 'Payment pending'} %}
+
+<div class="page-header page-header--row">
+  <div>
+    <h1>Tables and QR codes</h1>
+    <p>Each table has its own QR code. Customers scan it to open the menu for that table.</p>
+  </div>
+  {% if tables %}
+  <a class="btn btn--secondary" href="{{ url_for('tables.print_sheet') }}" target="_blank" rel="noopener">Print all QR codes</a>
+  {% endif %}
+</div>
+
+{% if base_url_is_local %}
+<div class="alert alert--warning" role="alert">
+  QR codes currently point to <strong>{{ base_url }}</strong>, which only works on this computer.
+  To test with a phone, set <code>BASE_URL</code> in your <code>.env</code> file and restart the server.
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card__title">Add a table</div>
+  <form method="post" class="inline-add" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-field">
+      {{ form.table_number.label }}
+      {{ form.table_number(placeholder="e.g. 09, A1 or Garden 3", maxlength=20, autocomplete="off") }}
+      {% for error in form.table_number.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+    <button class="btn btn--primary" type="submit">Add table</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card__title">All tables ({{ tables|length }})</div>
+
+  {% if tables %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Table</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for t in tables %}
+        {% set status = in_use.get(t.id) %}
+        <tr>
+          <td><strong>Table {{ t.table_number }}</strong></td>
+          <td>
+            {% if not t.is_active %}
+              <span class="badge badge--neutral">Inactive</span>
+            {% elif status %}
+              <span class="badge badge--warning">{{ labels[status] }}</span>
+            {% else %}
+              <span class="badge badge--success">Available</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="row-actions">
+              <a class="btn btn--primary btn--sm" href="{{ url_for('tables.detail', table_id=t.id) }}">View QR</a>
+              <a class="btn btn--secondary btn--sm" href="{{ url_for('tables.edit', table_id=t.id) }}">Rename</a>
+
+              <form class="inline-form" method="post" action="{{ url_for('tables.toggle', table_id=t.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--secondary btn--sm" type="submit">
+                  {% if t.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+
+              <form class="inline-form" method="post" action="{{ url_for('tables.delete', table_id=t.id) }}"
+                    onsubmit="return confirm('Delete this table? This cannot be undone.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--danger btn--sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No tables yet</strong>
+    Add your first table above. A QR code is created automatically.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

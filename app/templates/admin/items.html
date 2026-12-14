@@ -1,0 +1,98 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Menu items{% endblock %}
+{% block page_title %}Menu items{% endblock %}
+
+{% block content %}
+<div class="page-header page-header--row">
+  <div>
+    <h1>Menu items</h1>
+    <p>Prices are shown in rupees. Changing a price never changes past bills.</p>
+  </div>
+  <a class="btn btn--primary"
+     href="{{ url_for('items.new', category=selected_category) if selected_category else url_for('items.new') }}">Add item</a>
+</div>
+
+<div class="card">
+  <form method="get" class="filters">
+    <div class="form-field">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if c.id == selected_category %}selected{% endif %}>{{ c.name }}{% if not c.is_active %} (hidden){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="q">Search</label>
+      <input id="q" name="q" type="text" value="{{ search }}" placeholder="e.g. momo" maxlength="80">
+    </div>
+    <button class="btn btn--primary" type="submit">Filter</button>
+    <a class="btn btn--secondary" href="{{ url_for('items.index') }}">Clear</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card__title">{{ items|length }} item{{ '' if items|length == 1 else 's' }}</div>
+
+  {% if items %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th></th><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            {% if item.image_path %}
+              <img class="thumb" src="{{ url_for('static', filename='uploads/' ~ item.image_path) }}" alt="" loading="lazy">
+            {% else %}
+              <span class="thumb thumb--empty">{{ item.name[:1]|upper }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ item.name }}</strong>
+            {% if item.description %}<div class="item-desc">{{ item.description|truncate(90) }}</div>{% endif %}
+          </td>
+          <td>{{ item.category.name }}</td>
+          <td>{{ item.price_paisa|money }}</td>
+          <td>
+            {% if item.is_available %}
+              <span class="badge badge--success">Available</span>
+            {% else %}
+              <span class="badge badge--warning">Unavailable</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="row-actions">
+              <a class="btn btn--secondary btn--sm" href="{{ url_for('items.edit', item_id=item.id) }}">Edit</a>
+
+              <form class="inline-form" method="post" action="{{ url_for('items.toggle', item_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--secondary btn--sm" type="submit">
+                  {% if item.is_available %}Mark unavailable{% else %}Mark available{% endif %}
+                </button>
+              </form>
+
+              <form class="inline-form" method="post" action="{{ url_for('items.delete', item_id=item.id) }}"
+                    onsubmit="return confirm('Delete this item? It will disappear from the menu.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--danger btn--sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No items found</strong>
+    Try a different filter, or add your first item.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

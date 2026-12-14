@@ -1,0 +1,96 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Categories{% endblock %}
+{% block page_title %}Categories{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Menu categories</h1>
+  <p>Customers see categories in this order. Hidden categories do not appear on the customer menu.</p>
+</div>
+
+<div class="card">
+  <div class="card__title">Add a category</div>
+  <form method="post" class="inline-add" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-field">
+      {{ form.name.label }}
+      {{ form.name(placeholder="e.g. Momo", maxlength=80, autocomplete="off") }}
+      {% for error in form.name.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+    </div>
+    <button class="btn btn--primary" type="submit">Add category</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card__title">All categories ({{ categories|length }})</div>
+
+  {% if categories %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Items</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for category in categories %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ category.name }}</strong></td>
+          <td>{{ counts.get(category.id, 0) }}</td>
+          <td>
+            {% if category.is_active %}
+              <span class="badge badge--success">Visible</span>
+            {% else %}
+              <span class="badge badge--neutral">Hidden</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="row-actions">
+              <form class="inline-form" method="post"
+                    action="{{ url_for('admin.category_move', category_id=category.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="direction" value="up">
+                <button class="btn btn--secondary btn--sm" type="submit"
+                        {% if loop.first %}disabled{% endif %}>Up</button>
+              </form>
+
+              <form class="inline-form" method="post"
+                    action="{{ url_for('admin.category_move', category_id=category.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="direction" value="down">
+                <button class="btn btn--secondary btn--sm" type="submit"
+                        {% if loop.last %}disabled{% endif %}>Down</button>
+              </form>
+
+              <a class="btn btn--secondary btn--sm"
+                 href="{{ url_for('admin.category_edit', category_id=category.id) }}">Rename</a>
+
+              <form class="inline-form" method="post"
+                    action="{{ url_for('admin.category_toggle', category_id=category.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--secondary btn--sm" type="submit">
+                  {% if category.is_active %}Hide{% else %}Show{% endif %}
+                </button>
+              </form>
+
+              <form class="inline-form" method="post"
+                    action="{{ url_for('admin.category_delete', category_id=category.id) }}"
+                    onsubmit="return confirm('Delete this category? This cannot be undone.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--danger btn--sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <strong>No categories yet</strong>
+    Add your first category above, for example Breakfast, Momo or Drinks.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

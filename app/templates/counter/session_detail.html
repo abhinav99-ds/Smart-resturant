@@ -1,0 +1,225 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Table {{ table.table_number }} bill{% endblock %}
+{% block page_title %}Table {{ table.table_number }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}">{% endblock %}
+
+{% block content %}
+{% set s_badge = {'active': 'info', 'bill_requested': 'warning', 'payment_pending': 'warning', 'closed': 'neutral', 'voided': 'danger'} %}
+{% set b_badge = {'draft': 'neutral', 'finalized': 'warning', 'paid': 'success', 'void': 'danger'} %}
+{% set o_badge = {'received': 'warning', 'accepted': 'info', 'preparing': 'info', 'ready': 'success', 'served': 'neutral', 'cancelled': 'danger'} %}
+{% set is_open = ts.session_status in ('active', 'bill_requested', 'payment_pending') %}
+
+<a class="back-link" href="{{ url_for('counter.home') }}">&larr; Counter</a>
+
+<div class="page-header">
+  <h1>Table {{ table.table_number }}
+    <span class="badge badge--{{ s_badge.get(ts.session_status, 'neutral') }}">{{ ts.session_status|replace('_', ' ')|capitalize }}</span>
+  </h1>
+  <p>Session #{{ ts.id }} &middot; started {{ ts.started_at|npt }} &middot; verified by {{ ts.verification_method or '-' }}
+     {% if ts.closed_at %}&middot; ended {{ ts.closed_at|npt }}{% endif %}</p>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card">
+      <div class="card__title">Customer</div>
+      {% if ts.customer_name %}
+        <div><strong>{{ ts.customer_name }}</strong> &middot; {{ ts.customer_phone }}</div>
+        {% if bill_request %}<div class="small-print">Bill request {{ bill_request.request_code }}, {{ bill_request.requested_at|npt }}</div>{% endif %}
+      {% else %}
+        <div class="text-muted">The customer has not requested the bill yet. You can still finalise it.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card__title">Orders ({{ orders|length }})</div>
+      {% for order in orders %}
+      <div class="order-block {% if order.status == 'cancelled' %}order-block--cancelled{% endif %}">
+        <div class="order-block__head">
+          <span>#{{ order.order_number }} &middot; {{ order.placed_at|npt('%I:%M %p') }}</span>
+          <span class="badge badge--{{ o_badge.get(order.status, 'neutral') }}">{{ order.status|capitalize }}</span>
+        </div>
+        {% for item in order.items|sort(attribute='id') %}
+        <div class="order-line">
+          <span>{{ item.quantity }} &times; {{ item.item_name_snapshot }} @ {{ item.unit_price_paisa|money(currency) }}</span>
+          <span>{{ item.line_total_paisa|money(currency) }}</span>
+        </div>
+        {% if item.special_instructions %}<div class="order-note">Note: {{ item.special_instructions }}</div>{% endif %}
+        {% endfor %}
+        {% if order.cancel_reason %}<div class="order-note">Cancelled: {{ order.cancel_reason }}</div>{% endif %}
+      </div>
+      {% else %}
+      <div class="empty-state"><strong>No orders</strong></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div>
+    {% if bill and bill.status != 'draft' %}
+    {# ---------------- the frozen bill ---------------- #}
+    <div class="card">
+      <div class="card__title">Bill {{ bill.bill_number }}
+        <span class="badge badge--{{ b_badge.get(bill.status, 'neutral') }}">{{ bill.status|capitalize }}</span></div>
+      <div class="sumrow"><span>Subtotal</span><span>{{ bill.subtotal_paisa|money(currency) }}</span></div>
+      {% if bill.discount_paisa > 0 %}
+      <div class="sumrow"><span>Discount</span><span>-{{ bill.discount_paisa|money(currency) }}</span></div>
+      <div class="small-print">Reason: {{ bill.discount_reason }} (by {{ names.get(bill.discount_by_user_id, 'staff') }})</div>
+      {% endif %}
+      {% if bill.service_charge_paisa > 0 %}
+      <div class="sumrow"><span>Service charge ({{ '%g'|format(bill.service_charge_bp_applied / 100) }}%)</span><span>{{ bill.service_charge_paisa|money(currency) }}</span></div>
+      {% endif %}
+      {% if bill.tax_paisa > 0 %}
+      <div class="sumrow"><span>Tax ({{ '%g'|format(bill.tax_bp_applied / 100) }}%)</span><span>{{ bill.tax_paisa|money(currency) }}</span></div>
+      {% endif %}
+      <div class="sumrow sumrow--total"><span>Total</span><span>{{ bill.grand_total_paisa|money(currency) }}</span></div>
+      <div class="sumrow"><span>Paid</span><span>{{ paid|money(currency) }}</span></div>
+      {% if bill.status == 'finalized' %}
+      <div class="sumrow sumrow--due"><span>Balance due</span><span>{{ due|money(currency) }}</span></div>
+      {% elif bill.status == 'paid' %}
+      <div class="sumrow sumrow--ok"><span>Fully paid</span><span>{{ bill.paid_at|npt }}</span></div>
+      {% endif %}
+      <div class="small-print">Finalised {{ bill.finalized_at|npt }} by {{ names.get(bill.finalized_by_user_id, 'staff') }}</div>
+    </div>
+
+    {% if payments %}
+    <div class="card">
+      <div class="card__title">Payments</div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Time</th><th>Method</th><th>Amount</th><th>Reference</th><th>Confirmed by</th></tr></thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td>{{ p.confirmed_at|npt('%I:%M %p') }}</td>
+              <td>{{ p.method|replace('_', ' ')|capitalize }}</td>
+              <td>{{ p.amount_paisa|money(currency) }}</td>
+              <td>{{ p.reference_note or '-' }}</td>
+              <td>{{ names.get(p.confirmed_by_user_id, 'staff') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if bill.status == 'finalized' %}
+    <div class="card">
+      <div class="card__title">Record a payment</div>
+      <form method="post" action="{{ url_for('billing.payments', session_id=ts.id) }}"
+            onsubmit="return confirm('Record this payment? It cannot be undone.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="inline-fields">
+          <div class="form-field">
+            <label for="method">Method</label>
+            <select id="method" name="method">
+              {% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="amount">Amount ({{ currency }})</label>
+            <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" value="{{ due_input }}">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="reference">Reference (optional)</label>
+          <input id="reference" name="reference" type="text" maxlength="255" autocomplete="off" placeholder="e.g. eSewa transaction ID">
+        </div>
+        <p class="small-print">Payments are recorded by you. The system does <strong>not</strong> check eSewa, Khalti, bank or card payments automatically, so confirm the money has arrived first. For split payments, record each one separately.</p>
+        <button class="btn btn--primary" type="submit">Record payment</button>
+      </form>
+    </div>
+    {% endif %}
+
+        <div class="btn-row">
+      {% if bill.status in ('finalized', 'paid') %}
+      <a class="btn btn--secondary" href="{{ url_for('billing.receipt', session_id=ts.id) }}" target="_blank" rel="noopener">Print receipt</a>
+      {% endif %}
+      {% if ts.session_status == 'payment_pending' and bill.status == 'paid' %}
+      <form class="inline-form" method="post" action="{{ url_for('billing.close', session_id=ts.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary" type="submit">Close table</button>
+      </form>
+      {% if active_orders %}<span class="small-print">{{ active_orders }} order(s) still active. Mark them served first.</span>{% endif %}
+      {% endif %}
+      {% if ts.session_status == 'payment_pending' and not payments %}
+      <form class="inline-form" method="post" action="{{ url_for('billing.reopen', session_id=ts.id) }}"
+            onsubmit="return confirm('Reopen this bill to change it?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--secondary" type="submit">Reopen bill</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% else %}
+    {# ---------------- not finalised yet ---------------- #}
+    <div class="card">
+      <div class="card__title">Bill estimate</div>
+      <div class="sumrow"><span>Subtotal</span><span>{{ estimate.subtotal_paisa|money(currency) }}</span></div>
+      {% if estimate.service_charge_paisa > 0 %}
+      <div class="sumrow"><span>Service charge ({{ '%g'|format(estimate.service_charge_bp / 100) }}%)</span><span>{{ estimate.service_charge_paisa|money(currency) }}</span></div>
+      {% endif %}
+      {% if estimate.tax_paisa > 0 %}
+      <div class="sumrow"><span>Tax ({{ '%g'|format(estimate.tax_bp / 100) }}%)</span><span>{{ estimate.tax_paisa|money(currency) }}</span></div>
+      {% endif %}
+      <div class="sumrow sumrow--total"><span>Estimated total</span><span>{{ estimate.grand_total_paisa|money(currency) }}</span></div>
+      <div class="small-print">Before any discount. Cancelled orders are not counted.</div>
+    </div>
+
+    {% if ts.session_status in ('active', 'bill_requested') %}
+    <div class="card">
+      <div class="card__title">Finalise the bill</div>
+      {% if new_orders %}
+      <div class="alert alert--warning" role="alert">{{ new_orders }} new order(s) must be accepted or rejected before you can finalise.</div>
+      {% elif not counted_count %}
+      <div class="alert alert--warning" role="alert">Every order was cancelled, so there is nothing to bill.</div>
+      {% endif %}
+      <form method="post" action="{{ url_for('billing.finalize', session_id=ts.id) }}"
+            onsubmit="return confirm('Finalise this bill? Customers will no longer be able to add orders to it.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="inline-fields">
+          <div class="form-field">
+            <label for="discount_kind">Discount</label>
+            <select id="discount_kind" name="discount_kind">
+              <option value="none">No discount</option>
+              <option value="percent">Percent (%)</option>
+              <option value="fixed">Fixed amount ({{ currency }})</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="discount_value">Value</label>
+            <input id="discount_value" name="discount_value" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="discount_reason">Reason (required with a discount)</label>
+          <input id="discount_reason" name="discount_reason" type="text" maxlength="255" autocomplete="off">
+        </div>
+        {% if viewer_role != 'admin' %}<p class="small-print">Cashiers can give a discount of up to {{ cashier_cap }}%. Bigger discounts need an administrator.</p>{% endif %}
+        <button class="btn btn--primary" type="submit" {% if blocked %}disabled{% endif %}>Finalise bill</button>
+      </form>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if viewer_role == 'admin' and is_open and not (bill and bill.status == 'paid') %}
+    <div class="card card--danger">
+      <details>
+        <summary><strong>Void this table (administrator only)</strong></summary>
+        <p class="small-print">Use this only for exceptions, such as a customer who left without paying. Active orders are cancelled and the bill is voided. This is recorded in the audit log.</p>
+        <form method="post" action="{{ url_for('billing.void', session_id=ts.id) }}"
+              onsubmit="return confirm('Void this table? This cannot be undone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-field">
+            <label for="reason">Reason (required)</label>
+            <input id="reason" name="reason" type="text" maxlength="255" autocomplete="off">
+          </div>
+          <button class="btn btn--danger" type="submit">Void table</button>
+        </form>
+      </details>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}{{ item.name }}{% endblock %}
+{% block page_title %}{{ item.name }}{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/billing.css') }}">{% endblock %}
+
+{% block content %}
+{% macro move_form(kind, title, hint, button, note_required, primary) %}
+<div class="card">
+  <div class="card__title">{{ title }}</div>
+  <p class="small-print" style="margin-top:0;">{{ hint }}</p>
+  <form method="post" action="{{ url_for('stock.move', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <input type="hidden" name="back" value="detail">
+    <div class="inline-fields">
+      <div class="form-field"><label>Quantity</label>
+        <input name="quantity" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="form-field"><label>Unit</label>
+        <select name="unit">{% for value, label in unit_options[item.kind] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-field"><label>Note {% if note_required %}(required){% else %}(optional){% endif %}</label>
+      <input name="note" type="text" maxlength="255" autocomplete="off"></div>
+    <button class="btn {{ 'btn--primary' if primary else 'btn--secondary' }}" type="submit">{{ button }}</button>
+  </form>
+</div>
+{% endmacro %}
+
+<a class="back-link" href="{{ url_for('stock.index') }}">&larr; All stock</a>
+
+<div class="page-header">
+  <h1>{{ item.name }}
+    {% if not item.is_active %}<span class="badge badge--neutral">Disabled</span>
+    {% elif item.is_empty %}<span class="badge badge--danger">Out of stock</span>
+    {% elif item.is_low %}<span class="badge badge--warning">Low</span>
+    {% else %}<span class="badge badge--success">OK</span>{% endif %}
+  </h1>
+  <p>In stock: <strong>{{ item.quantity_text }}</strong> &middot; warn at {{ item.low_text }}</p>
+</div>
+
+{% if is_admin %}
+<div class="btn-row" style="margin-bottom: var(--space-4);">
+  <a class="btn btn--secondary btn--sm" href="{{ url_for('stock.edit', item_id=item.id) }}">Edit</a>
+  <form class="inline-form" method="post" action="{{ url_for('stock.toggle', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn--secondary btn--sm" type="submit">{{ 'Disable' if item.is_active else 'Enable' }}</button>
+  </form>
+</div>
+{% endif %}
+
+{% if item.is_active %}
+<div class="split">
+  <div>
+    {{ move_form('received', 'Add stock', 'A delivery or purchase arrived.', 'Add to stock', false, true) }}
+    {{ move_form('used', 'Use stock', 'Taken out for cooking or any other use.', 'Record use', false, false) }}
+  </div>
+  <div>
+    {{ move_form('wasted', 'Record waste', 'Spoiled, spilled, expired or dropped.', 'Record waste', true, false) }}
+    {% if is_admin %}
+    {{ move_form('correction', 'Correct the count (administrator)', 'Type what you actually counted. The difference is recorded.', 'Set the count', true, false) }}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card__title">History (latest 100)</div>
+  {% if history %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>What happened</th><th>Change</th><th>Balance</th><th>By</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for m, who in history %}
+        <tr>
+          <td>{{ m.created_at|npt }}</td>
+          <td>{{ labels.get(m.kind, m.kind) }}</td>
+          <td>{{ m.delta_text }}</td>
+          <td>{{ m.balance_text }}</td>
+          <td>{{ who or '-' }}</td>
+          <td>{{ m.note or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><strong>No history yet</strong>Changes will be listed here.</div>
+  {% endif %}
+</div>
+{% endblock %}

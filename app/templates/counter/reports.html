@@ -1,0 +1,93 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Sales reports{% endblock %}
+{% block page_title %}Sales reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Sales reports</h1>
+  <p>Download finalised bills and their orders as an Excel workbook with three sheets.</p>
+</div>
+
+<div class="card">
+  <div class="card__title">Download a report</div>
+  <form method="post" action="{{ url_for('reports.export') }}" class="inline-add">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-field">
+      <label for="report_type">Report</label>
+      <select id="report_type" name="report_type">
+        <option value="daily">Daily (one day)</option>
+        <option value="weekly">Weekly (Monday to Sunday)</option>
+        <option value="monthly">Monthly (the whole month)</option>
+        {% if is_admin %}<option value="all">All records</option>{% endif %}
+      </select>
+    </div>
+    <div class="form-field" id="date-box">
+      <label for="date">Any date in the period</label>
+      <input id="date" name="date" type="date" value="{{ today }}" min="2020-01-01" max="{{ today }}">
+    </div>
+    <button class="btn btn--primary" type="submit">Download Excel</button>
+  </form>
+  <p class="form-help" style="margin-top: var(--space-3);">
+    Bills count on the day they were finalised, in Nepal time. Weekly and monthly reports cover the week or month that contains the date you pick.
+  </p>
+</div>
+
+<div class="card">
+  <div class="card__title">Recent exports</div>
+  {% if history %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Created</th><th>Report</th><th>Period</th><th>Bills</th><th>Status</th><th>By</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for log in history %}
+        <tr>
+          <td>{{ log.created_at|npt }}</td>
+          <td>{{ 'All records' if log.report_type == 'all' else log.report_type|capitalize }}</td>
+          <td>
+            {% if log.period_start %}{{ log.period_start.strftime('%d %b %Y') }}{% if log.period_end != log.period_start %} to {{ log.period_end.strftime('%d %b %Y') }}{% endif %}{% else %}All time{% endif %}
+          </td>
+          <td>{{ log.row_count if log.row_count is not none else '-' }}</td>
+          <td>
+            {% if log.status == 'success' %}<span class="badge badge--success">Done</span>
+            {% else %}<span class="badge badge--danger">Failed</span>
+              {% if is_admin and log.error_message %}<div class="form-help">{{ log.error_message }}</div>{% endif %}
+            {% endif %}
+          </td>
+          <td>{{ names.get(log.requested_by_user_id, '-') }}</td>
+          <td>
+            {% if log.status == 'success' %}
+              <a class="btn btn--secondary btn--sm" href="{{ url_for('reports.download', export_id=log.id) }}">Download</a>
+            {% else %}
+              <form class="inline-form" method="post" action="{{ url_for('reports.retry', export_id=log.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--primary btn--sm" type="submit">Retry</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="form-help" style="margin-top: var(--space-3);">
+    Download gives the saved file. If the file was deleted, it is rebuilt from the database, so it may include bills finalised since. Reload this page after a download to see it listed.
+  </p>
+  {% else %}
+  <div class="empty-state"><strong>No exports yet</strong>Your downloads will be listed here.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // The "all" report has no date, so hide the date box for it.
+  const kindBox = document.getElementById("report_type");
+  const dateBox = document.getElementById("date-box");
+  function syncDate() { dateBox.style.display = kindBox.value === "all" ? "none" : ""; }
+  kindBox.addEventListener("change", syncDate);
+  syncDate();
+</script>
+{% endblock %}

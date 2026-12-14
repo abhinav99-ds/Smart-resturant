@@ -1,0 +1,36 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Welcome, {{ current_user.full_name }}</h1>
+  <p>{{ blurb }}</p>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-card__label">Username</div>
+    <div class="stat-card__value">{{ current_user.username }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__label">Role</div>
+    <div class="stat-card__value">{{ current_user.role.name|capitalize }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__label">Restaurant</div>
+    <div class="stat-card__value" style="font-size: var(--text-lg);">{{ current_user.restaurant.name }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card__title">Test the role rules</div>
+  <p class="text-muted" style="margin-top:0;">
+    Click each button. Pages your role cannot open should show "Access denied".
+  </p>
+  <a class="btn btn--secondary" href="{{ url_for('admin.home') }}">Admin page</a>
+  <a class="btn btn--secondary" href="{{ url_for('counter.home') }}">Counter page</a>
+  <a class="btn btn--secondary" href="{{ url_for('counter.kitchen') }}">Kitchen page</a>
+</div>
+{% endblock %}

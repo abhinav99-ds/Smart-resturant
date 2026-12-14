@@ -1,0 +1,7 @@
+{% if data.pages > 1 %}
+<div class="btn-row">
+  {% if data.page > 1 %}<a class="btn btn--secondary btn--sm" href="{{ page_url(data.page - 1) }}">&larr; Previous</a>{% endif %}
+  <span class="small-print">Page {{ data.page }} of {{ data.pages }}</span>
+  {% if data.page < data.pages %}<a class="btn btn--secondary btn--sm" href="{{ page_url(data.page + 1) }}">Next &rarr;</a>{% endif %}
+</div>
+{% endif %}
